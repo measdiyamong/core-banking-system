@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+.git
+.env
+_npm-cache-temp
+_node-temp

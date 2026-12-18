@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/CBS.API/CBS.API.csproj" />
+    <Project Path="backend/CBS.Application/CBS.Application.csproj" />
+    <Project Path="backend/CBS.Domain/CBS.Domain.csproj" />
+    <Project Path="backend/CBS.Infrastructure/CBS.Infrastructure.csproj" />
+    <Project Path="backend/CBS.Tests/CBS.Tests.csproj" />
+  </Folder>
+</Solution>

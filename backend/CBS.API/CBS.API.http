@@ -1,0 +1,6 @@
+@CBS.API_HostAddress = http://localhost:5294
+
+GET {{CBS.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

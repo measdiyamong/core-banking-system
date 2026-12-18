@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore CoreBankingSystem.slnx
+      - run: dotnet test CoreBankingSystem.slnx --no-restore
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: frontend/cbs-web/package-lock.json
+      - run: npm ci
+        working-directory: frontend/cbs-web
+      - run: npm test -- --watch=false
+        working-directory: frontend/cbs-web
+      - run: npm run build
+        working-directory: frontend/cbs-web

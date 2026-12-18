@@ -1,0 +1,327 @@
+<div class="workspace">
+  <header class="topbar">
+    <a class="brand" routerLink="/home">
+      <span class="brand-icon">CB</span>
+      <span>Core Banking <small>Learning edition</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="environment-tag">SYNTHETIC DATA</span>
+      <button class="sign-out" type="button" (click)="signOut()">Sign out</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">STAFF OPERATIONS</p>
+        <h1>Banking workspace</h1>
+        <p class="subheading">Manage demo customers, accounts, deposits and internal transfers.</p>
+      </div>
+      <button class="refresh-button" type="button" (click)="refresh()" [disabled]="loading()">↻ Refresh</button>
+    </section>
+
+    @if (error()) {
+      <div class="alert error" role="alert">{{ error() }}</div>
+    }
+    @if (notice()) {
+      <div class="alert success" role="status">{{ notice() }}</div>
+    }
+
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span class="summary-label">Registered customers</span>
+        <strong>{{ customers().length }}</strong>
+        <span class="summary-caption">Synthetic profiles</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Open accounts</span>
+        <strong>{{ openAccountCount() }}</strong>
+        <span class="summary-caption">Across supported demo currencies</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Recent transactions</span>
+        <strong>{{ transactions().length }}</strong>
+        <span class="summary-caption">Latest 100 posted operations</span>
+      </article>
+    </section>
+
+    <section class="operation-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">CUSTOMERS</p><h2>Register customer</h2></div>
+          <span class="step-number">01</span>
+        </div>
+        <form [formGroup]="customerForm" (ngSubmit)="registerCustomer()">
+          <label for="fullName">Full name</label>
+          <input id="fullName" formControlName="fullName" placeholder="Alex Morgan">
+          <label for="customerEmail">Email</label>
+          <input id="customerEmail" type="email" formControlName="email" placeholder="alex@example.test">
+          <label for="phoneNumber">Phone number</label>
+          <input id="phoneNumber" formControlName="phoneNumber" placeholder="+1 555 0100">
+          <button type="submit" [disabled]="busy()">Create customer</button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ACCOUNTS</p><h2>Open account</h2></div>
+          <span class="step-number">02</span>
+        </div>
+        <form [formGroup]="accountForm" (ngSubmit)="openAccount()">
+          <label for="accountCustomer">Customer</label>
+          <select id="accountCustomer" formControlName="customerId">
+            <option value="">Choose customer</option>
+            @for (customer of customers(); track customer.id) {
+              <option [value]="customer.id">{{ customer.fullName }} · {{ customer.customerNumber }}</option>
+            }
+          </select>
+          <label for="currencyCode">Currency</label>
+          <select id="currencyCode" formControlName="currencyCode">
+            <option value="USD">USD — US Dollar</option>
+            <option value="KHR">KHR — Cambodian Riel</option>
+          </select>
+          <button type="submit" [disabled]="busy() || customers().length === 0">Open account</button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">TELLER</p><h2>Post deposit</h2></div>
+          <span class="step-number">03</span>
+        </div>
+        <form [formGroup]="depositForm" (ngSubmit)="postDeposit()">
+          <label for="depositAccount">Account</label>
+          <select id="depositAccount" formControlName="accountId">
+            <option value="">Choose account</option>
+            @for (account of availableAccounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountNumber }} · {{ account.currencyCode }}</option>
+            }
+          </select>
+          <label for="depositAmount">Amount</label>
+          <input id="depositAmount" type="number" min="0.0001" step="0.0001" formControlName="amount">
+          <button type="submit" [disabled]="busy() || availableAccounts().length === 0">Post deposit</button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">TELLER</p><h2>Post withdrawal</h2></div>
+          <span class="step-number">04</span>
+        </div>
+        <form [formGroup]="withdrawalForm" (ngSubmit)="postWithdrawal()">
+          <label for="withdrawalAccount">Account</label>
+          <select id="withdrawalAccount" formControlName="accountId">
+            <option value="">Choose account</option>
+            @for (account of availableAccounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountNumber }} · {{ account.currencyCode }}</option>
+            }
+          </select>
+          <label for="withdrawalAmount">Amount</label>
+          <input id="withdrawalAmount" type="number" min="0.0001" step="0.0001" formControlName="amount">
+          <button type="submit" [disabled]="busy() || availableAccounts().length === 0">Post withdrawal</button>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">INTERNAL TRANSFER</p><h2>Move simulated funds</h2></div>
+          <span class="step-number">05</span>
+        </div>
+        <form [formGroup]="transferForm" (ngSubmit)="postTransfer()">
+          <label for="sourceAccount">From account</label>
+          <select id="sourceAccount" formControlName="sourceAccountId">
+            <option value="">Choose source</option>
+            @for (account of availableAccounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountNumber }} · {{ account.currencyCode }}</option>
+            }
+          </select>
+          <label for="destinationAccount">To account</label>
+          <select id="destinationAccount" formControlName="destinationAccountId">
+            <option value="">Choose destination</option>
+            @for (account of availableAccounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountNumber }} · {{ account.currencyCode }}</option>
+            }
+          </select>
+          <label for="transferAmount">Amount</label>
+          <input id="transferAmount" type="number" min="0.0001" step="0.0001" formControlName="amount">
+          <button type="submit" [disabled]="busy() || availableAccounts().length < 2">Post transfer</button>
+        </form>
+      </article>
+    </section>
+
+    @if (canReverseTransaction()) {
+      <section class="panel data-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">MANAGER CONTROL</p><h2>Reverse a posted transaction</h2></div>
+        </div>
+        <form [formGroup]="reversalForm" (ngSubmit)="reverseTransaction()">
+          <label for="reversalTransaction">Transaction</label>
+          <select id="reversalTransaction" formControlName="transactionId">
+            <option value="">Choose transaction</option>
+            @for (transaction of eligibleTransactions(); track transaction.id) {
+              <option [value]="transaction.id">
+                {{ transaction.reference }} · {{ transaction.type }} ·
+                {{ transaction.amount | number:'1.2-4' }} {{ transaction.currencyCode }}
+              </option>
+            }
+          </select>
+          <label for="reversalReason">Reason</label>
+          <input id="reversalReason" formControlName="reason" maxlength="500" placeholder="Explain the correction">
+          <button type="submit" [disabled]="busy() || eligibleTransactions().length === 0">
+            Post full reversal
+          </button>
+        </form>
+        <p class="summary-caption">A reversal is a new, balanced ledger entry. It can fail if it would make an account negative.</p>
+      </section>
+    }
+
+    @if (customers().length > 0) {
+      <section class="panel data-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">CUSTOMER DUE DILIGENCE</p><h2>Synthetic KYC metadata</h2></div>
+          <select class="compact-select" [value]="selectedKycCustomer()" (change)="selectKycCustomer($any($event.target).value)">
+            @for (customer of customers(); track customer.id) {
+              <option [value]="customer.id">{{ customer.fullName }}</option>
+            }
+          </select>
+        </div>
+        @if (canAddKyc()) {
+          <form class="kyc-form" [formGroup]="kycForm" (ngSubmit)="addKycDocument()">
+            <label for="kycDocumentType">Document type</label>
+            <select id="kycDocumentType" formControlName="documentType">
+              <option value="Passport">Passport</option>
+              <option value="National ID">National ID</option>
+              <option value="Driving License">Driving license</option>
+              <option value="Other">Other</option>
+            </select>
+            <label for="kycReference">Synthetic reference</label>
+            <input id="kycReference" formControlName="referenceCode" maxlength="64" placeholder="SYNTH-1001">
+            <label for="kycIssuedOn">Issue date</label>
+            <input id="kycIssuedOn" type="date" formControlName="issuedOn">
+            <label for="kycExpiresOn">Expiry date</label>
+            <input id="kycExpiresOn" type="date" formControlName="expiresOn">
+            <button type="submit" [disabled]="busy()">Record metadata</button>
+          </form>
+          <p class="summary-caption">Use synthetic references only. Never enter real document numbers or upload identity documents.</p>
+        }
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Type</th><th>Reference</th><th>Expiry</th><th>Status</th>@if (canReviewKyc()) {<th>Review</th>}</tr></thead>
+            <tbody>
+              @for (document of kycDocuments(); track document.id) {
+                <tr>
+                  <td>{{ document.documentType }}</td>
+                  <td class="mono">{{ document.referenceCode }}</td>
+                  <td>{{ document.expiresOn || '—' }}</td>
+                  <td><span class="status">{{ document.status }}</span></td>
+                  @if (canReviewKyc()) {
+                    <td>
+                      @if (document.status === 'Pending') {
+                        <button class="table-action" type="button" (click)="reviewKycDocument(document.id, true)" [disabled]="busy()">Verify</button>
+                        <button class="table-action" type="button" (click)="reviewKycDocument(document.id, false)" [disabled]="busy()">Reject</button>
+                      } @else {
+                        {{ document.reviewedBy || '—' }}
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td class="empty" [attr.colspan]="canReviewKyc() ? 5 : 4">No KYC metadata recorded for this customer.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="panel data-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">BALANCES</p><h2>Accounts</h2></div>
+        <span class="record-count">{{ accounts().length }} records</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Account number</th><th>Customer</th><th>Status</th><th>Currency</th><th class="amount">Balance</th>@if (canCloseAccount()) {<th>Actions</th>}</tr></thead>
+          <tbody>
+            @for (account of accounts(); track account.id) {
+              <tr>
+                <td class="mono">{{ account.accountNumber }}</td>
+                <td>{{ customerName(account.customerId) }}</td>
+                <td><span class="status" [class.frozen]="account.status === 'Frozen'">{{ account.status }}</span></td>
+                <td>{{ account.currencyCode }}</td>
+                <td class="amount mono">{{ account.balance | number:'1.2-4' }}</td>
+                @if (canCloseAccount()) {
+                  <td>
+                    @if (account.status !== 'Closed' && account.balance === 0) {
+                      <button class="table-action" type="button" (click)="closeAccount(account)" [disabled]="busy()">Close</button>
+                    } @else {
+                      —
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr><td class="empty" [attr.colspan]="canCloseAccount() ? 6 : 5">No accounts yet. Register a customer, then open an account.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ACCOUNT ACTIVITY</p><h2>Statement</h2></div>
+          <select class="compact-select" [value]="selectedStatementAccount()" (change)="selectStatement($any($event.target).value)">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountNumber }}</option>
+            }
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Reference</th><th>Type</th><th class="amount">Debit</th><th class="amount">Credit</th><th class="amount">Balance</th></tr></thead>
+            <tbody>
+              @for (line of statement(); track line.reference) {
+                <tr>
+                  <td class="mono">{{ line.reference }}</td><td>{{ line.type }}</td>
+                  <td class="amount">{{ line.debit ? (line.debit | number:'1.2-4') : '—' }}</td>
+                  <td class="amount">{{ line.credit ? (line.credit | number:'1.2-4') : '—' }}</td>
+                  <td class="amount">{{ line.balance | number:'1.2-4' }} {{ line.currencyCode }}</td>
+                </tr>
+              } @empty {
+                <tr><td class="empty" colspan="5">No posted activity for this account.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">LEDGER</p><h2>Recent transactions</h2></div>
+          <span class="record-count">{{ transactions().length }} latest</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Reference</th><th>Type</th><th>Account</th><th class="amount">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              @for (transaction of transactions(); track transaction.id) {
+                <tr>
+                  <td class="mono">{{ transaction.reference }}</td><td>{{ transaction.type }}</td>
+                  <td class="mono">{{ accountNumber(transaction.sourceAccountId ?? transaction.destinationAccountId) }}</td>
+                  <td class="amount">{{ transaction.amount | number:'1.2-4' }} {{ transaction.currencyCode }}</td>
+                  <td><span class="status">{{ transaction.status }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td class="empty" colspan="5">No transactions have been posted.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <footer>Core Banking System · Learning edition · Synthetic data only · Not for real funds</footer>
+  </main>
+</div>
